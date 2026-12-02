@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FLASHDROP</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#090E1C;--panel:#101A2F;--line:#1D2B48;--cyan:#37D5F0;--text:#E8EEF9;--muted:#8393B0;--warn:#F2B45A;--bad:#FF7F7F;--f:"Familjen Grotesk","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(900px 500px at 85% -5%,#16274F,transparent 60%),var(--ink);color:var(--text);font:400 16px/1.5 var(--f);-webkit-font-smoothing:antialiased;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+[hidden]{display:none!important}
+#gbar{position:fixed;top:0;left:0;height:3px;width:0;background:var(--cyan);transition:width .4s linear;z-index:9}
+.wrap{max-width:640px;margin:0 auto;padding:28px 20px 56px}
+.wordmark{font-size:clamp(2.4rem,9vw,3.6rem);font-weight:700;letter-spacing:-.035em;line-height:.95;margin:0}
+.rule{width:56px;height:3px;background:var(--cyan);margin:14px 0 10px}
+.tag{margin:0 0 20px;color:var(--muted)}
+.screen{animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:14px}
+h2{font-size:1.15rem;font-weight:600;margin:0 0 6px}
+.lede,.muted,.fine{color:var(--muted)}
+.lede{margin:0}
+.fine{font-size:.87rem;margin:12px 2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.btn{font:600 1rem var(--f);min-height:48px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer;flex:1 1 auto}
+.btn.p{background:var(--cyan);color:#041018;border-color:transparent}
+.btn:focus-visible,.drop:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+label{display:block;margin-top:14px;color:var(--muted);font-size:.92rem}
+textarea{width:100%;margin-top:8px;background:#0B1427;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;font:13px/1.45 ui-monospace,Consolas,monospace;resize:vertical;min-height:96px;word-break:break-all}
+.drop{border:1.5px dashed var(--line);border-radius:14px;min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:24px;cursor:pointer}
+.drop.over{border-color:var(--cyan);background:rgba(55,213,240,.06)}
+.drop strong{font-size:1.2rem;font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:.92rem}
+.pill.ok{color:var(--text)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.ok .dot{background:var(--cyan)}
+.warn .dot{background:var(--warn)}
+.bad .dot{background:var(--bad)}
+.bar{height:6px;background:#1A2740;border-radius:9px;overflow:hidden;margin:16px 0}
+.bar i{display:block;height:100%;width:0;background:var(--cyan);transition:width .4s linear}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin-top:8px}
+.stats b{display:block;font-size:1.2rem;font-weight:600;font-variant-numeric:tabular-nums}
+.stats span{font-size:.8rem;color:var(--muted)}
+.list{list-style:none;margin:8px 0 0;padding:0}
+.list li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:.95rem;overflow-wrap:anywhere}
+.list li span{color:var(--muted);white-space:nowrap}
+.list a{color:var(--cyan);font-weight:600}
+.code{font-family:ui-monospace,Consolas,monospace;letter-spacing:.06em;font-size:1.05rem;margin:6px 0 0}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1B2A48;border:1px solid var(--line);padding:10px 16px;border-radius:10px;font-size:.92rem;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;margin:0}
+#toast.on{opacity:1}
+.qr{background:#fff;color:#111;border-radius:12px;padding:12px;width:fit-content;margin:14px auto 0}
+.qr:empty{display:none}
+.qr canvas,.qr img{display:block;margin:0 auto}
+#vid{width:100%;max-height:60vh;border-radius:12px;background:#000;margin-top:12px;object-fit:cover}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="gbar"></div>
+<main class="wrap">
+<header>
+<h1 class="wordmark">FLASHDROP</h1>
+<div class="rule"></div>
+<p class="tag">Fast. Local. Private.</p>
+<div class="pill" id="net"><i class="dot"></i><span id="netTxt">Not connected</span></div>
+</header>
+
+<section id="home" class="screen" style="margin-top:28px">
+<div class="panel">
+<h2>Connect two devices</h2>
+<p class="lede">Open this page on both devices on the same Wi-Fi. Files travel directly between the two browsers. Nothing is uploaded or stored on a server.</p>
+<div class="row"><button class="btn p" id="bHost">Create a code</button><button class="btn" id="bJoin">Enter a code</button></div>
+</div>
+<p class="fine">Create a code on one device and paste it on the other. Paste the reply back to finish. Once connected, either device can send and receive.</p>
+</section>
+
+<section id="host" class="screen" hidden>
+<div class="panel">
+<h2>Copy this code to the other device</h2>
+<p class="lede">Paste it into FLASHDROP there, copy the reply it shows, and paste that reply below.</p>
+<textarea id="offerOut" readonly></textarea>
+<div class="row"><button class="btn" id="cpOffer">Copy code</button></div>
+<div class="qr" id="hostQR"></div>
+<label for="answerIn">Reply code from the other device</label>
+<textarea id="answerIn" placeholder="Paste reply code"></textarea>
+<div class="row"><button class="btn p" id="bConnect">Connect</button><button class="btn" id="bScanReply">Scan reply</button><button class="btn" data-home>Back</button></div>
+<p class="fine" id="hostMsg"></p>
+</div>
+</section>
+
+<section id="join" class="screen" hidden>
+<div class="panel">
+<h2>Paste the code from the other device</h2>
+<textarea id="offerIn" placeholder="Paste code"></textarea>
+<div class="row"><button class="btn p" id="bReply">Create reply</button><button class="btn" id="bScanOffer">Scan QR code</button><button class="btn" data-home>Back</button></div>
+<div id="replyBox" hidden>
+<label for="answerOut">Send this reply to the other device</label>
+<textarea id="answerOut" readonly></textarea>
+<div class="row"><button class="btn" id="cpAnswer">Copy reply</button></div>
+<div class="qr" id="joinQR"></div>
+</div>
+<p class="fine" id="joinMsg"></p>
+</div>
+</section>
+
+<section id="room" class="screen" hidden>
+<div class="panel">
+<div class="pill" id="path"><i class="dot"></i><span id="pathTxt">Connecting</span></div>
+<label>Pairing check. It must match on both devices.</label>
+<p class="code" id="check">—</p>
+</div>
+<div class="panel">
+<div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose files to send">
+<strong>Drop files here or browse</strong>
+<span class="muted">Sends to the other device</span>
+</div>
+<input type="file" id="pick" multiple hidden>
+</div>
+<div class="panel" id="incoming" hidden>
+<h2 id="inTitle">Incoming files</h2>
+<ul class="list" id="inList"></ul>
+<p class="fine" id="inNote"></p>
+<div class="row"><button class="btn p" id="bAccept">Accept</button><button class="btn" id="bDecline">Decline</button></div>
+</div>
+<div class="panel" id="xfer" hidden>
+<h2 id="xTitle"></h2>
+<p class="lede" id="xSub"></p>
+<div class="bar"><i id="xBar"></i></div>
+<div class="stats">
+<div><b id="sCur">—</b><span>Current speed</span></div>
+<div><b id="sAvg">—</b><span>Average speed</span></div>
+<div><b id="sLeft">—</b><span>Time remaining</span></div>
+<div><b id="sPct">0%</b><span>Progress</span></div>
+</div>
+<p class="fine" id="sBytes"></p>
+<ul class="list" id="xLinks"></ul>
+<div class="row"><button class="btn" id="bCancel">Cancel transfer</button><button class="btn" id="bDismiss" hidden>Done</button></div>
+</div>
+<div class="panel">
+<h2>Recent transfers</h2>
+<ul class="list" id="hist"></ul>
+</div>
+<div class="panel">
+<h2>Connection</h2>
+<p class="lede" id="diag"></p>
+<div class="row"><button class="btn" id="bDisc">Disconnect</button></div>
+</div>
+<p class="fine">Keep both screens on and the browser open during a transfer. Closing the tab or locking the phone can interrupt it. Chrome on Windows can save into a folder you choose; other browsers keep received files in memory until you tap Save.</p>
+</section>
+<div id="scanBox" hidden><div class="panel"><h2>Scan the QR code</h2><p class="fine">Point the camera at the code on the other device. It pairs as soon as it is read.</p><video id="vid" playsinline muted></video><div class="row"><button class="btn" id="bStopScan">Cancel scan</button></div></div></div>
+<p id="toast" role="status" aria-live="polite"></p>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+(()=>{'use strict';
+const PROTO=1,MAX_CTRL=200000,MAX_PAYLOAD=262144,HDR=12,CHUNK=65536,HI=8388608,LO=1048576,PAUSE_AT=24,RESUME_AT=6,MAX_FILES=1000;
+const STOP=Object.assign(new Error('Stopped'),{silent:true});
+const $=id=>document.getElementById(id);
+const el=(t,txt)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;return e};
+const S={pc:null,dc:null,out:null,inc:null,offer:null,path:null,peer:'',timer:null,pathTimer:null,timeout:null,wake:null,lock:null,faults:0,hist:[]};
+const enc=new TextEncoder(),dec=new TextDecoder();
+class ProtoError extends Error{}
+
+const fmtBytes=n=>{const u=['B','KiB','MiB','GiB','TiB'];let i=0;while(n>=1024&&i<4){n/=1024;i++}return (i?n.toFixed(n<10?2:1):String(n))+' '+u[i]};
+const fmtRate=b=>b>0?(b/1048576).toFixed(b>=10485760?1:2)+' MiB/s':'—';
+const fmtTime=s=>{if(!isFinite(s)||s<0)return'—';s=Math.round(s);if(s<60)return s+' s';if(s<3600)return Math.floor(s/60)+' min '+(s%60)+' s';return Math.floor(s/3600)+' h '+Math.floor(s%3600/60)+' min'};
+const hex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('');
+const summ=f=>f.length===1?f[0].name+' · '+fmtBytes(f[0].size):f.length+' files · '+fmtBytes(f.reduce((a,x)=>a+x.size,0));
+const platformName=()=>{const u=navigator.userAgent;return /Android/i.test(u)?'Android':/iPhone|iPad|iPod/.test(u)?'iOS':/Windows/.test(u)?'Windows':/Mac/.test(u)?'macOS':/Linux/.test(u)?'Linux':'Other device'};
+const safeName=n=>{let s=String(n).replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g,'_').replace(/^\.+/,'_').replace(/[. ]+$/,'').trim().slice(0,200);if(!s)s='file';if(/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(s))s='_'+s;return s};
+
+function Meter(total){return{total,bytes:0,t0:0,t1:0,ema:0,peak:0,last:0,lastB:0,
+ start(){this.t0=this.last=performance.now();this.lastB=this.bytes},
+ tick(){if(!this.t0)return;const n=performance.now(),dt=(n-this.last)/1000;if(dt<=0)return;const r=(this.bytes-this.lastB)/dt;this.ema=this.ema?this.ema*.7+r*.3:r;this.peak=Math.max(this.peak,r);this.last=n;this.lastB=this.bytes},
+ finish(){this.t1=performance.now()},
+ elapsed(){return this.t0?((this.t1||performance.now())-this.t0)/1000:0},
+ avg(){const e=this.elapsed();return e>0?this.bytes/e:0}}}
+
+const kick=()=>{const w=S.wake;S.wake=null;if(w)w()};
+const waitKick=()=>new Promise(r=>{S.wake=r});
+const show=n=>{for(const s of['home','host','join','room'])$(s).hidden=s!==n};
+function setNet(t,c){$('net').className='pill '+(c||'');$('netTxt').textContent=t}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2800)}
+function sendJSON(o){if(S.dc&&S.dc.readyState==='open')S.dc.send(JSON.stringify(o))}
+
+function renderQR(id,text){
+ const box=$(id);box.replaceChildren();
+ if(typeof QRCode==='undefined'){box.textContent='QR unavailable. Copy the code instead.';return}
+ try{new QRCode(box,{text,width:320,height:320,correctLevel:QRCode.CorrectLevel.L})}catch{box.textContent='Code too large for a QR code. Copy the code instead.'}
+}
+let scanStream=null,scanRaf=0;
+function stopScan(){cancelAnimationFrame(scanRaf);scanRaf=0;if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}$('vid').srcObject=null;$('scanBox').hidden=true}
+async function startScan(field,btn){
+ if(!window.jsQR||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Camera scanning is not available here. Paste the code instead.');return}
+ if(scanStream)stopScan();
+ try{scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false})}
+ catch{toast('Camera access was refused. Paste the code instead.');return}
+ const v=$('vid');v.srcObject=scanStream;
+ $('scanBox').hidden=false;
+ try{await v.play()}catch{}
+ const c=document.createElement('canvas'),g=c.getContext('2d',{willReadFrequently:true});
+ const look=()=>{
+  if(!scanStream)return;
+  if(v.readyState>=2&&v.videoWidth){
+   const k=Math.min(1,640/v.videoWidth);
+   c.width=Math.round(v.videoWidth*k);c.height=Math.round(v.videoHeight*k);
+   g.drawImage(v,0,0,c.width,c.height);
+   const img=g.getImageData(0,0,c.width,c.height);
+   const r=window.jsQR(img.data,img.width,img.height,{inversionAttempts:'dontInvert'});
+   if(r&&r.data&&r.data.startsWith('FD1.')){$(field).value=r.data;stopScan();$(btn).click();return}
+  }
+  scanRaf=requestAnimationFrame(look);
+ };
+ scanRaf=requestAnimationFrame(look);
+}
+
+/* ---------- signaling codes (compressed SDP, copy and paste) ---------- */
+const b64u=bytes=>{let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+const unb64u=str=>{let s=str.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);const b=atob(s),o=new Uint8Array(b.length);for(let i=0;i<b.length;i++)o[i]=b.charCodeAt(i);return o};
+async function xform(bytes,stream){return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer())}
+async function encodeSignal(d){return 'FD1.'+b64u(await xform(enc.encode(JSON.stringify({v:PROTO,type:d.type,sdp:d.sdp})),new CompressionStream('deflate-raw')))}
+async function decodeSignal(text){
+ const s=text.replace(/\s+/g,'');
+ if(!s.startsWith('FD1.')||s.length>60000)throw new Error('That is not a FLASHDROP code.');
+ let o;try{o=JSON.parse(dec.decode(await xform(unb64u(s.slice(4)),new DecompressionStream('deflate-raw'))))}catch{throw new Error('That code is damaged. Copy it again.')}
+ if(!o||o.v!==PROTO||(o.type!=='offer'&&o.type!=='answer')||typeof o.sdp!=='string'||o.sdp.length>100000)throw new Error('That code is not valid.');
+ return{type:o.type,sdp:o.sdp};
+}
+const iceDone=pc=>new Promise(r=>{
+ if(pc.iceGatheringState==='complete')return r();
+ const t=setTimeout(r,6000);
+ pc.addEventListener('icegatheringstatechange',function f(){if(pc.iceGatheringState==='complete'){pc.removeEventListener('icegatheringstatechange',f);clearTimeout(t);r()}});
+});
+async function pairCheck(pc){
+ const fp=sdp=>(sdp.match(/a=fingerprint:sha-256 ([0-9A-Fa-f:]+)/)||[])[1]||'';
+ const key=[fp(pc.localDescription.sdp),fp(pc.remoteDescription.sdp)].sort().join('|');
+ const d=new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(key)));
+ return Array.from(d.slice(0,8),b=>b.toString(16).padStart(2,'0').toUpperCase()).join('').match(/.{4}/g).join(' ');
+}
+
+/* ---------- peer connection ---------- */
+function closePeer(){
+ clearTimeout(S.timeout);clearInterval(S.pathTimer);
+ const pc=S.pc,dc=S.dc;S.pc=S.dc=null;S.path=null;
+ try{dc&&dc.close()}catch{}
+ try{pc&&pc.close()}catch{}
+}
+function newPeer(){
+ closePeer();
+ const pc=new RTCPeerConnection({iceServers:[]});
+ S.pc=pc;
+ pc.onconnectionstatechange=()=>{
+  if(pc!==S.pc)return;const s=pc.connectionState;
+  if(s==='connected'){clearTimeout(S.timeout);refreshPath();clearInterval(S.pathTimer);S.pathTimer=setInterval(refreshPath,3000)}
+  else if(s==='failed')dropConn('Could not connect. Check that both devices are on the same Wi-Fi and that local traffic is not blocked.');
+  else if(s==='disconnected')setTimeout(()=>{if(pc===S.pc&&pc.connectionState==='disconnected')dropConn('Connection lost. Check the Wi-Fi.')},5000);
+ };
+ return pc;
+}
+function armTimeout(){clearTimeout(S.timeout);S.timeout=setTimeout(()=>{if(S.pc&&S.pc.connectionState!=='connected')dropConn('Could not connect within 60 seconds. Both devices must be on the same network.')},60000)}
+function setupChannel(ch){
+ S.dc=ch;ch.binaryType='arraybuffer';ch.bufferedAmountLowThreshold=LO;
+ ch.addEventListener('bufferedamountlow',kick);
+ ch.onmessage=e=>handle(e.data).catch(fault);
+ ch.onclose=()=>{if(S.dc===ch)dropConn('The other device disconnected.')};
+ const open=()=>{sendJSON({t:'hello',v:PROTO,platform:platformName()});showRoom()};
+ if(ch.readyState==='open')open();else ch.onopen=open;
+}
+function dropConn(msg){
+ if(!S.pc&&!S.dc)return;
+ kick();
+ if(S.out)finishOut('failed',msg);
+ if(S.inc)endIn('failed',msg,false);
+ closePeer();S.offer=null;$('incoming').hidden=true;S.peer='';
+ setNet('Not connected','');show('home');toast(msg);
+}
+function showRoom(){show('room');renderPath();pairCheck(S.pc).then(c=>$('check').textContent=c).catch(()=>{});refreshPath()}
+
+async function refreshPath(){
+ const pc=S.pc;if(!pc||pc.connectionState!=='connected')return;
+ let info={k:'unknown'};
+ try{
+  const st=await pc.getStats();let pair=null;
+  st.forEach(r=>{if(r.type==='transport'&&r.selectedCandidatePairId)pair=st.get(r.selectedCandidatePairId)});
+  if(!pair)st.forEach(r=>{if(r.type==='candidate-pair'&&(r.selected||(r.nominated&&r.state==='succeeded')))pair=r});
+  if(pair){
+   const l=st.get(pair.localCandidateId),r=st.get(pair.remoteCandidateId);
+   const lt=(l&&l.candidateType)||'unknown',rt=(r&&r.candidateType)||'unknown';
+   info={k:(lt==='relay'||rt==='relay')?'relay':(lt==='host'&&rt==='host')?'lan':'other',lt,rt};
+  }
+ }catch{}
+ S.path=info;renderPath();
+}
+function renderPath(){
+ const p=S.path||{k:'unknown'};
+ const labels={lan:['ok','Direct LAN'],other:['warn','Direct, another network path'],relay:['bad','Relayed'],unknown:['warn','Checking route']};
+ const [cls,txt]=labels[p.k]||labels.unknown;
+ const who=S.peer?'Connected to '+S.peer+' · ':'';
+ $('path').className='pill '+cls;$('pathTxt').textContent=who+txt;
+ setNet(who+txt,cls);
+ const detail={
+  lan:'Verified from the active candidate pair: host to host. Traffic stays on your local network.',
+  other:'Active route: '+p.lt+' to '+p.rt+'. It works, but it is not two local addresses, so the traffic may leave your network.',
+  relay:'The active route goes through a relay. FLASHDROP does not use relays, so check your browser settings.',
+  unknown:'Route still being checked. If it never connects, allow your browser through Windows Firewall on private networks.'
+ };
+ $('diag').textContent=(S.peer?'This device: '+platformName()+'. Other device: '+S.peer+'. ':'')+detail[p.k];
+}
+
+/* ---------- incoming protocol ---------- */
+async function handle(d){
+ if(typeof d==='string'){
+  if(d.length>MAX_CTRL)throw new ProtoError('Message too large');
+  let m;try{m=JSON.parse(d)}catch{throw new ProtoError('Malformed message')}
+  if(!m||typeof m.t!=='string')throw new ProtoError('Malformed message');
+  return control(m);
+ }
+ if(d instanceof ArrayBuffer)return binary(d);
+ throw new ProtoError('Unsupported message');
+}
+async function control(m){
+ switch(m.t){
+  case 'hello':
+   if(m.v!==PROTO){dropConn('This device uses an incompatible FLASHDROP version.');return}
+   S.peer=typeof m.platform==='string'?m.platform.slice(0,32):'Other device';renderPath();return;
+  case 'offer':return onOffer(m);
+  case 'accept':
+   if(!S.out||m.id!==S.out.id||S.out.started)throw new ProtoError('Unexpected accept');
+   S.out.started=true;return runOut(S.out);
+  case 'decline':if(S.out&&m.id===S.out.id)finishOut('declined','The other device declined the transfer.');return;
+  case 'pause':case 'resume':if(S.out){S.out.paused=m.t==='pause';kick()}return;
+  case 'fileStart':return fileStart(m);
+  case 'fileEnd':return fileEnd(m);
+  case 'received':return received(m);
+  case 'cancel':return peerCancel(m);
+  case 'error':{
+   const msg=String(m.message||'The other device reported an error.').slice(0,200);
+   if(S.out&&m.id===S.out.id)finishOut('failed',msg);
+   else if(S.inc&&m.id===S.inc.id)endIn('failed',msg,false);
+   return;
+  }
+  default:throw new ProtoError('Unknown message type');
+ }
+}
+function onOffer(m){
+ if(typeof m.id!=='string'||!/^[0-9a-f]{8,32}$/.test(m.id)||!Array.isArray(m.files)||m.files.length<1||m.files.length>MAX_FILES)throw new ProtoError('Invalid offer');
+ const seen=new Set();
+ const files=m.files.map(f=>{
+  if(!f||!Number.isSafeInteger(f.id)||f.id<1||seen.has(f.id)||typeof f.name!=='string'||!Number.isSafeInteger(f.size)||f.size<0||typeof f.type!=='string')throw new ProtoError('Invalid file entry');
+  seen.add(f.id);
+  return{id:f.id,name:safeName(f.name),size:f.size,type:f.type.slice(0,100)};
+ });
+ if(S.out||S.inc||S.offer){sendJSON({t:'decline',id:m.id});return}
+ S.offer={id:m.id,files};
+ renderIncoming();
+}
+function renderIncoming(){
+ const o=S.offer,ul=$('inList');ul.replaceChildren();
+ for(const f of o.files){const li=el('li',f.name);li.append(el('span',fmtBytes(f.size)));ul.append(li)}
+ $('inTitle').textContent='Incoming: '+summ(o.files);
+ $('inNote').textContent=(window.showSaveFilePicker||window.showDirectoryPicker)
+  ?'You choose where to save before the transfer starts.'
+  :'This browser keeps received files in memory until you tap Save. Very large files may fail.';
+ $('incoming').hidden=false;
+}
+function hideIn(){$('incoming').hidden=true;S.offer=null}
+function decline(){
+ const o=S.offer;if(!o)return;
+ hideIn();sendJSON({t:'decline',id:o.id});
+ addHist('Received',o.files,'declined',Meter(0));
+}
+async function chooseSink(files){
+ if(files.length===1&&window.showSaveFilePicker){const h=await showSaveFilePicker({suggestedName:files[0].name});return{kind:'file',h}}
+ if(window.showDirectoryPicker){const d=await showDirectoryPicker({mode:'readwrite'});return{kind:'dir',d}}
+ return null;
+}
+async function accept(){
+ const o=S.offer;if(!o)return;
+ let sink=null;
+ try{sink=await chooseSink(o.files)}
+ catch(e){
+  if(e.name==='AbortError'){decline();return}
+  toast('Could not open a save dialog. Files will be kept in memory.');
+ }
+ hideIn();
+ const total=o.files.reduce((a,f)=>a+f.size,0);
+ S.inc={id:o.id,files:o.files,sink,next:0,cur:null,pending:new Set(),err:null,paused:false,done:[],meter:Meter(total)};
+ S.inc.meter.start();startTick();keepAwake();
+ sendJSON({t:'accept',id:o.id});
+ showXfer('Receiving',summ(o.files));
+}
+async function openSink(i,meta){
+ const s=i.sink;
+ if(s.kind==='file'){meta.saved=s.h.name;return s.h.createWritable()}
+ const name=await uniqueName(s.d,meta.name);meta.saved=name;
+ return (await s.d.getFileHandle(name,{create:true})).createWritable();
+}
+async function uniqueName(d,name){
+ const k=name.lastIndexOf('.'),base=k>0?name.slice(0,k):name,ext=k>0?name.slice(k):'';
+ let c=name,n=1;
+ while(await exists(d,c))c=base+' ('+(n++)+')'+ext;
+ return c;
+}
+async function exists(d,n){try{await d.getFileHandle(n);return true}catch(e){if(e.name==='NotFoundError')return false;throw e}}
+function fileStart(m){
+ const i=S.inc;if(!i||i.cur)throw new ProtoError('Unexpected file start');
+ const meta=i.files[i.next];if(!meta||m.fileId!==meta.id)throw new ProtoError('Unexpected file');
+ const cur={meta,recv:0,chunks:i.sink?null:[],ready:null,w:null};
+ cur.ready=i.sink?openSink(i,meta).then(w=>(cur.w=w)):Promise.resolve(null);
+ cur.ready.catch(()=>{});
+ i.cur=cur;
+ $('xSub').textContent=meta.name+' · '+(i.next+1)+' of '+i.files.length;
+}
+function binary(buf){
+ const i=S.inc,cur=i&&i.cur;if(!cur)throw new ProtoError('Unexpected data');
+ const n=buf.byteLength-HDR;if(n<=0||n>MAX_PAYLOAD)throw new ProtoError('Bad frame size');
+ const dv=new DataView(buf);
+ if(dv.getUint32(0,true)!==cur.meta.id)throw new ProtoError('Unknown file id');
+ const off=Number(dv.getBigUint64(4,true));
+ if(off!==cur.recv||off+n>cur.meta.size)throw new ProtoError('Invalid offset');
+ cur.recv+=n;i.meter.bytes+=n;
+ const data=new Uint8Array(buf,HDR,n);
+ if(!i.sink){cur.chunks.push(data.slice());return}
+ const p=(async()=>{
+  try{const w=await cur.ready;await w.write({type:'write',position:off,data})}
+  catch(e){i.err=i.err||e}
+  finally{i.pending.delete(p);resume(i)}
+ })();
+ i.pending.add(p);
+ if(!i.paused&&i.pending.size>PAUSE_AT){i.paused=true;sendJSON({t:'pause'})}
+}
+function resume(i){if(i.paused&&i.pending.size<=RESUME_AT){i.paused=false;sendJSON({t:'resume'})}}
+async function fileEnd(m){
+ const i=S.inc,cur=i&&i.cur;
+ if(!cur||m.fileId!==cur.meta.id||m.bytes!==cur.meta.size||cur.recv!==cur.meta.size)throw new ProtoError('File size mismatch');
+ await Promise.all([...i.pending]);
+ if(i.err)throw i.err;
+ const w=await cur.ready;
+ if(i.sink)await w.close();
+ else cur.meta.blob=new Blob(cur.chunks,{type:cur.meta.type||'application/octet-stream'});
+ cur.chunks=null;
+ i.done.push(cur.meta);i.cur=null;i.next++;
+ sendJSON({t:'received',fileId:cur.meta.id,ok:true});
+ if(i.next===i.files.length){i.meter.finish();endIn('complete','',false)}
+}
+function peerCancel(m){
+ if(S.out&&m.id===S.out.id)finishOut('cancelled','The other device cancelled the transfer.');
+ else if(S.inc&&m.id===S.inc.id)endIn('cancelled','The other device cancelled the transfer.',false);
+ else if(S.offer&&m.id===S.offer.id)hideIn();
+}
+function endIn(st,note,notify){
+ const i=S.inc;if(!i)return;
+ S.inc=null;i.meter.finish();
+ if(st==='failed'&&notify)sendJSON({t:'error',id:i.id,message:String(note).slice(0,200)});
+ if(st!=='complete'&&i.sink&&i.cur){
+  const m=i.cur.meta,k=i.sink;
+  i.cur.ready.then(w=>w&&w.abort()).catch(()=>{}).then(()=>{if(k.kind==='dir'&&m.saved)k.d.removeEntry(m.saved).catch(()=>{})});
+ }
+ const links=i.done.map(m=>{
+  const li=el('li',m.name);
+  if(m.blob){const a=el('a','Save');a.href=URL.createObjectURL(m.blob);a.download=m.name;li.append(a)}
+  else li.append(el('span','Saved as '+(m.saved||m.name)));
+  return li;
+ });
+ endXfer('Received',i.files,i.meter,st,note,links);
+}
+
+/* ---------- outgoing protocol ---------- */
+function sendFiles(list){
+ const files=Array.from(list||[]);
+ if(!files.length)return;
+ if(!S.dc||S.dc.readyState!=='open')return toast('Connect to the other device first.');
+ if(S.out||S.inc||S.offer)return toast('Finish the current transfer first.');
+ if(files.length>MAX_FILES)return toast('Send up to '+MAX_FILES+' files at a time.');
+ const id=hex(8);
+ const meta=files.map((file,k)=>({id:k+1,file,name:file.name,size:file.size,type:file.type}));
+ const total=meta.reduce((a,f)=>a+f.size,0);
+ S.out={id,files:meta,idx:0,meter:Meter(total),ack:null,paused:false,cancelled:false,started:false};
+ sendJSON({t:'offer',id,files:meta.map(f=>({id:f.id,name:f.name.slice(0,255),size:f.size,type:String(f.type||'').slice(0,100)}))});
+ showXfer('Waiting for approval',summ(meta)+' · sent to the other device');
+}
+async function runOut(o){
+ $('xTitle').textContent='Sending';
+ o.meter.start();startTick();keepAwake();
+ for(o.idx=0;o.idx<o.files.length;o.idx++){
+  const f=o.files[o.idx];
+  $('xSub').textContent=f.name+' · '+(o.idx+1)+' of '+o.files.length;
+  sendJSON({t:'fileStart',fileId:f.id});
+  await sendBytes(o,f);
+  const ack=new Promise((res,rej)=>{o.ack={res,rej}});
+  sendJSON({t:'fileEnd',fileId:f.id,bytes:f.size});
+  await ack;o.ack=null;
+ }
+ o.meter.finish();
+ finishOut('complete');
+}
+async function gate(o){
+ for(;;){
+  if(o.cancelled||!S.dc||S.dc.readyState!=='open')throw STOP;
+  if(!o.paused&&S.dc.bufferedAmount<=HI)return;
+  await waitKick();
+ }
+}
+async function sendBytes(o,f){
+ const cap=S.pc&&S.pc.sctp&&S.pc.sctp.maxMessageSize;
+ const step=Math.max(4096,Math.min(CHUNK,cap?cap-HDR:CHUNK));
+ for(let off=0;off<f.size;){
+  await gate(o);
+  const src=await f.file.slice(off,Math.min(off+step,f.size)).arrayBuffer();
+  if(!src.byteLength)throw new Error('The file changed while sending.');
+  const frame=new ArrayBuffer(HDR+src.byteLength),dv=new DataView(frame);
+  dv.setUint32(0,f.id,true);dv.setBigUint64(4,BigInt(off),true);
+  new Uint8Array(frame,HDR).set(new Uint8Array(src));
+  S.dc.send(frame);
+  off+=src.byteLength;o.meter.bytes+=src.byteLength;
+ }
+}
+function received(m){
+ const o=S.out;
+ if(!o||!o.ack||m.fileId!==o.files[o.idx].id)throw new ProtoError('Unexpected receipt');
+ if(m.ok===true)o.ack.res();else o.ack.rej(new Error('The other device could not save the file.'));
+}
+function finishOut(st,note){
+ const o=S.out;if(!o)return;
+ S.out=null;o.cancelled=true;o.meter.finish();kick();
+ if(o.ack){o.ack.rej(STOP);o.ack=null}
+ if(st==='failed')sendJSON({t:'error',id:o.id,message:String(note).slice(0,200)});
+ if(st==='cancelled')sendJSON({t:'cancel',id:o.id});
+ endXfer('Sent',o.files,o.meter,st,note,[]);
+}
+function cancelLocal(){
+ if(S.out){sendJSON({t:'cancel',id:S.out.id});finishOut('cancelled','You cancelled the transfer.')}
+ else if(S.inc){sendJSON({t:'cancel',id:S.inc.id});endIn('cancelled','You cancelled the transfer.',false)}
+}
+function fault(err){
+ if(err===STOP||(err&&err.silent))return;
+ const msg=(err&&err.message)||'Unknown error';
+ if(S.out)finishOut('failed',msg);
+ if(S.inc)endIn('failed',msg,true);
+ if(++S.faults>=10)dropConn('Too many invalid messages. The connection was closed.');
+}
+
+/* ---------- transfer UI, meters, history ---------- */
+function startTick(){
+ clearInterval(S.timer);
+ S.timer=setInterval(()=>{const t=S.out||S.inc;if(!t)return;t.meter.tick();renderLive(t.meter)},500);
+}
+function stopTick(){clearInterval(S.timer);S.timer=null}
+function renderLive(m){
+ const pct=m.total?Math.min(100,m.bytes/m.total*100):100;
+ $('xBar').style.width=pct.toFixed(2)+'%';$('gbar').style.width=pct.toFixed(2)+'%';
+ $('sCur').textContent=fmtRate(m.ema);
+ $('sAvg').textContent=fmtRate(m.avg());
+ $('sLeft').textContent=m.bytes>=m.total?'0 s':fmtTime((m.total-m.bytes)/m.ema);
+ $('sPct').textContent=pct.toFixed(1)+'%';
+ $('sBytes').textContent=fmtBytes(m.bytes)+' of '+fmtBytes(m.total)+' transferred';
+}
+function showXfer(title,sub){
+ $('xfer').hidden=false;$('xTitle').textContent=title;$('xSub').textContent=sub;
+ $('xLinks').replaceChildren();$('bCancel').hidden=false;$('bDismiss').hidden=true;
+ $('xBar').style.width='0%';$('sCur').textContent='—';$('sAvg').textContent='—';$('sLeft').textContent='—';$('sPct').textContent='0%';$('sBytes').textContent='';
+}
+function endXfer(dir,files,m,st,note,links){
+ stopTick();releaseLock();$('gbar').style.width='0';
+ const titles={complete:'Transfer complete',cancelled:'Transfer cancelled',declined:'Transfer declined',failed:'Transfer failed'};
+ $('xTitle').textContent=titles[st]||'Transfer ended';
+ const when=new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+ $('xSub').textContent=note||(summ(files)+' · '+fmtTime(m.elapsed())+' · finished '+when+(m.peak?' · peak '+fmtRate(m.peak):''));
+ renderLive(m);
+ $('xLinks').replaceChildren(...(links||[]));
+ $('bCancel').hidden=true;$('bDismiss').hidden=false;
+ addHist(dir,files,st,m);
+}
+function addHist(dir,files,st,m){
+ const names={complete:'Done',cancelled:'Cancelled',declined:'Declined',failed:'Failed'};
+ S.hist.unshift({name:files.length===1?files[0].name:files.length+' files',dir,st:names[st]||st,avg:m.avg()});
+ S.hist=S.hist.slice(0,8);renderHist();
+}
+function renderHist(){
+ const ul=$('hist');ul.replaceChildren();
+ if(!S.hist.length){ul.append(el('li','Nothing yet'));return}
+ for(const h of S.hist){const li=el('li',h.name);li.append(el('span',h.dir+' · '+h.st+' · '+(h.avg?fmtRate(h.avg):'—')));ul.append(li)}
+}
+async function keepAwake(){try{S.lock=await navigator.wakeLock.request('screen')}catch{}}
+function releaseLock(){try{S.lock&&S.lock.release()}catch{}S.lock=null}
+
+/* ---------- wiring ---------- */
+$('bHost').onclick=async()=>{
+ try{
+  const pc=newPeer();
+  setupChannel(pc.createDataChannel('flashdrop',{ordered:true}));
+  await pc.setLocalDescription(await pc.createOffer());
+  $('offerOut').value='Creating code…';
+  await iceDone(pc);
+  $('offerOut').value=await encodeSignal(pc.localDescription);
+  renderQR('hostQR',$('offerOut').value);
+  $('hostMsg').textContent='';setNet('Waiting for the other device','warn');show('host');
+ }catch(e){toast(e.message||'Could not create a code.')}
+};
+$('bJoin').onclick=()=>{setNet('Not connected','');show('join')};
+document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>{closePeer();setNet('Not connected','');show('home')});
+$('bConnect').onclick=async()=>{
+ try{
+  const d=await decodeSignal($('answerIn').value);
+  if(d.type!=='answer'||!S.pc)throw new Error('Paste the reply code from the other device.');
+  await S.pc.setRemoteDescription(d);
+  armTimeout();$('hostMsg').textContent='Connecting…';
+ }catch(e){$('hostMsg').textContent=e.message||'Could not connect.'}
+};
+$('bReply').onclick=async()=>{
+ try{
+  const d=await decodeSignal($('offerIn').value);
+  if(d.type!=='offer')throw new Error('That is a reply code. Paste the code from the other device.');
+  const pc=newPeer();
+  pc.ondatachannel=e=>setupChannel(e.channel);
+  await pc.setRemoteDescription(d);
+  await pc.setLocalDescription(await pc.createAnswer());
+  await iceDone(pc);
+  $('answerOut').value=await encodeSignal(pc.localDescription);
+  renderQR('joinQR',$('answerOut').value);
+  $('replyBox').hidden=false;
+  $('joinMsg').textContent='Send this reply to the other device. Waiting for the connection…';
+  setNet('Waiting for the other device','warn');
+  armTimeout();
+ }catch(e){$('joinMsg').textContent=e.message||'Could not create a reply.'}
+};
+const copyFrom=async id=>{const t=$(id);try{await navigator.clipboard.writeText(t.value)}catch{t.select();document.execCommand('copy')}toast('Copied')};
+$('cpOffer').onclick=()=>copyFrom('offerOut');
+$('cpAnswer').onclick=()=>copyFrom('answerOut');
+
+const drop=$('drop');
+drop.addEventListener('click',()=>$('pick').click());
+drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('pick').click()}});
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>sendFiles(e.dataTransfer.files));
+$('pick').addEventListener('change',e=>{sendFiles(e.target.files);e.target.value=''});
+window.addEventListener('dragover',e=>e.preventDefault());
+window.addEventListener('drop',e=>e.preventDefault());
+
+$('bScanOffer').onclick=()=>startScan('offerIn','bReply');
+$('bScanReply').onclick=()=>startScan('answerIn','bConnect');
+$('bStopScan').onclick=stopScan;
+$('bAccept').onclick=accept;
+$('bDecline').onclick=decline;
+$('bCancel').onclick=cancelLocal;
+$('bDismiss').onclick=()=>{$('xfer').hidden=true;$('gbar').style.width='0'};
+$('bDisc').onclick=()=>dropConn('Disconnected.');
+window.addEventListener('beforeunload',e=>{if(S.out||S.inc){e.preventDefault();e.returnValue=''}});
+
+renderHist();show('home');
+})();
+</script>
+</body>
+</html>
